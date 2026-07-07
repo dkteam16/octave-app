@@ -1,0 +1,564 @@
+// import React, { useEffect, useState } from 'react';
+// import { View, Text, FlatList, ActivityIndicator, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+// import { SafeAreaView } from 'react-native-safe-area-context';
+// import { Ionicons } from '@expo/vector-icons';
+// import { getCollectionByHandle } from '../api/products';
+// import ProductCard from '../components/ProductCard';
+// import { colors, spacing, typography } from '../theme';
+
+// // Usage: navigation.navigate('Collection', { handle: 'men', title: 'Men' })
+// // Optional sub-category pills (Top Wear / Bottom Wear / Lounge Wear in the
+// // screenshot) are illustrative — wire `subCategories` to real sub-collections
+// // or product tags if your store has that structure.
+// export default function CollectionScreen({ route, navigation }) {
+//   const { handle, title } = route.params;
+//   const [collection, setCollection] = useState(null);
+//   const [loading, setLoading] = useState(true);
+//   const [filters, setFilters] = useState([]);
+
+//   useEffect(() => {
+//     (async () => {
+//       const data = await getCollectionByHandle(handle, 30);
+//       setCollection(data);
+//       setFilters(data.filters);
+//       setLoading(false);
+//     })();
+//   }, [handle]);
+
+//   if (loading) {
+//     return (
+//       <SafeAreaView style={styles.center}>
+//         <ActivityIndicator size="large" />
+//       </SafeAreaView>
+//     );
+//   }
+
+//   if (!collection) {
+//     return (
+//       <SafeAreaView style={styles.center}>
+//         <Text>Collection not found.</Text>
+//       </SafeAreaView>
+//     );
+//   }
+
+//   return (
+//     <SafeAreaView style={styles.container} edges={['top']}>
+//       <FlatList
+//         data={collection.products}
+//         keyExtractor={(item) => item.id}
+//         numColumns={2}
+//         columnWrapperStyle={styles.row}
+//         contentContainerStyle={styles.listContent}
+//         ListHeaderComponent={
+//           <>
+//             <View style={styles.sortFilterRow}>
+//               <TouchableOpacity style={styles.sortFilterButton}>
+//                 <Ionicons name="swap-vertical-outline" size={16} color={colors.text} />
+//                 <Text style={styles.sortFilterText}>SORT</Text>
+//               </TouchableOpacity>
+//               <View style={styles.divider} />
+//               <TouchableOpacity style={styles.sortFilterButton}>
+//                 <Ionicons name="options-outline" size={16} color={colors.text} />
+//                 <Text style={styles.sortFilterText}>FILTER</Text>
+//               </TouchableOpacity>
+//             </View>
+
+//             <Text style={styles.itemCount}>{collection.products.length} Items</Text>
+//           </>
+//         }
+//         renderItem={({ item }) => (
+//           <ProductCard
+//             product={item}
+//             onPress={() => navigation.navigate('Product', { handle: item.handle })}
+//           />
+//         )}
+//       />
+//     </SafeAreaView>
+//   );
+// }
+
+// const styles = StyleSheet.create({
+//   container: { flex: 1, backgroundColor: colors.white },
+//   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+//   listContent: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
+//   row: { justifyContent: 'space-between' },
+//   sortFilterRow: {
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     justifyContent: 'center',
+//     borderBottomWidth: 1,
+//     borderColor: colors.border,
+//     paddingVertical: spacing.sm,
+//     marginHorizontal: -spacing.md,
+//     marginBottom: spacing.sm,
+//   },
+//   sortFilterButton: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg },
+//   sortFilterText: { ...typography.navLink, marginLeft: 6, color: colors.text },
+//   divider: { width: 1, height: 16, backgroundColor: colors.border },
+//   itemCount: { ...typography.small, color: colors.textMuted, marginBottom: spacing.sm },
+// });
+
+
+
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  ActivityIndicator,
+  TouchableOpacity,
+  StyleSheet,
+  Modal,
+  ScrollView,
+  TextInput,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+
+import { getCollectionByHandle } from '../api/products';
+import ProductCard from '../components/ProductCard';
+import Header from '../components/Header';
+import MegaMenuDrawer from '../components/MegaMenuDrawer';
+import useMegaMenu from '../hooks/useMegaMenu';
+import { NAV_CATEGORIES } from '../navCategories';
+import { colors, spacing, typography } from '../theme';
+
+export default function CollectionScreen({ route, navigation }) {
+  const { handle } = route.params;
+
+  const [collection, setCollection] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const [filters, setFilters] = useState([]);
+  const [showSort, setShowSort] = useState(false);
+  const [showFilter, setShowFilter] = useState(false);
+  const [sortKey, setSortKey] = useState('COLLECTION_DEFAULT');
+  const [reverse, setReverse] = useState(false);
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const { drawerVisible, drawerCategory, openDrawer, closeDrawer } = useMegaMenu();
+
+  useEffect(() => {
+    loadCollection();
+  }, [handle]);
+
+  const loadCollection = async () => {
+    try {
+      setLoading(true);
+      const data = await getCollectionByHandle(handle, 30);
+      setCollection(data);
+      setFilters(data?.filters || []);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyFilter = async (shopifyFilter) => {
+  try {
+    setLoading(true);
+
+    const data = await getCollectionByHandle(
+      handle,
+      30,
+      [shopifyFilter]
+    );
+
+    setCollection(data);
+    setFilters(data.filters);
+
+    setShowFilter(false);
+  } catch (error) {
+    console.log(error);
+  } finally {
+    setLoading(false);
+  }
+};
+
+const applySort = async (sortKey, reverse = false) => {
+  try {
+    setLoading(true);
+
+    const data = await getCollectionByHandle(
+      handle,
+      30,
+      [], // no filters for now
+      sortKey,
+      reverse
+    );
+
+    setCollection(data);
+    setFilters(data.filters);
+    setShowSort(false);
+  } catch (error) {
+    console.log('Sort error:', error);
+  } finally {
+    setLoading(false);
+  }
+};
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (!collection) {
+    return (
+      <View style={styles.center}>
+        <Text>Collection not found.</Text>
+      </View>
+    );
+  }
+
+  return (
+        // ✅ Outer View so MegaMenuDrawer covers full screen
+    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      {/* ✅ Header with mega menu wired up */}
+        <Header
+          navigation={navigation}
+          categories={NAV_CATEGORIES}
+          storeName="OCTAVE NETTLE"
+          showDelivery={false}
+          onCategoryPress={openDrawer}
+          onPressSettings={() => navigation.navigate('Settings')}
+        />
+      <FlatList
+        data={collection.products}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <>
+            <View style={styles.sortFilterRow}>
+              <TouchableOpacity
+                style={styles.sortFilterButton}
+                onPress={() => setShowSort(true)}
+              >
+                <Ionicons
+                  name="swap-vertical-outline"
+                  size={16}
+                  color={colors.text}
+                />
+
+                <Text style={styles.sortFilterText}>
+                  SORT
+                </Text>
+              </TouchableOpacity>
+
+              <View style={styles.divider} />
+
+              <TouchableOpacity
+                style={styles.sortFilterButton}
+                onPress={() => setShowFilter(true)}
+              >
+                <Ionicons
+                  name="options-outline"
+                  size={16}
+                  color={colors.text}
+                />
+
+                <Text style={styles.sortFilterText}>
+                  FILTER
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.itemCount}>
+              {collection.products.length} Items
+            </Text>
+          </>
+        }
+        renderItem={({ item }) => (
+          <ProductCard
+            product={item}
+            onPress={() =>
+              navigation.navigate('Product', {
+                handle: item.handle,
+              })
+            }
+          />
+        )}
+      />
+
+      {/* SORT MODAL */}
+      <Modal
+        visible={showSort}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowSort(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>
+              Sort By
+            </Text>
+
+            <TouchableOpacity
+  style={styles.option}
+  onPress={() => applySort('COLLECTION_DEFAULT')}
+>
+  <Text>Featured</Text>
+</TouchableOpacity>
+
+<TouchableOpacity
+  style={styles.option}
+  onPress={() => applySort('BEST_SELLING')}
+>
+  <Text>Best Selling</Text>
+</TouchableOpacity>
+
+<TouchableOpacity
+  style={styles.option}
+  onPress={() => applySort('PRICE', false)}
+>
+  <Text>Price: Low to High</Text>
+</TouchableOpacity>
+
+<TouchableOpacity
+  style={styles.option}
+  onPress={() => applySort('PRICE', true)}
+>
+  <Text>Price: High to Low</Text>
+</TouchableOpacity>
+
+<TouchableOpacity
+  style={styles.option}
+  onPress={() => applySort('CREATED', true)}
+>
+  <Text>Newest First</Text>
+</TouchableOpacity>
+
+<TouchableOpacity
+  style={styles.option}
+  onPress={() => setShowSort(false)}
+>
+  <Text style={styles.closeText}>Close</Text>
+</TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* FILTER MODAL */}
+      <Modal
+  visible={showFilter}
+  transparent
+  animationType="slide"
+  onRequestClose={() => setShowFilter(false)}
+>
+  <View style={styles.modalOverlay}>
+    <View style={styles.modalContent}>
+      <ScrollView>
+
+        <Text style={styles.modalTitle}>
+          Filters
+        </Text>
+
+        {filters.map((filter) => (
+          <View
+            key={filter.id}
+            style={styles.filterSection}
+          >
+            <Text style={styles.filterHeading}>
+              {filter.label}
+            </Text>
+
+            {filter.type === 'PRICE_RANGE' ? (
+              <View>
+                <TextInput
+                  style={styles.priceInput}
+                  placeholder="Min Price"
+                  keyboardType="numeric"
+                  value={minPrice}
+                  onChangeText={setMinPrice}
+                />
+
+                <TextInput
+                  style={styles.priceInput}
+                  placeholder="Max Price"
+                  keyboardType="numeric"
+                  value={maxPrice}
+                  onChangeText={setMaxPrice}
+                />
+
+                <TouchableOpacity
+                  style={styles.applyButton}
+                  onPress={() => {
+                    applyFilter({
+                      price: {
+                        min: Number(minPrice) || 0,
+                        max: Number(maxPrice) || undefined,
+                      },
+                    });
+                  }}
+                >
+                  <Text style={{ color: '#fff' }}>
+                    Apply Price Filter
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              filter.values.map((value) => (
+                <TouchableOpacity
+                  key={value.id}
+                  style={styles.option}
+                  onPress={() => {
+                    const shopifyFilter = JSON.parse(value.input);
+                    applyFilter(shopifyFilter);
+                  }}
+                >
+                  <Text>
+                    {value.label} ({value.count})
+                  </Text>
+                </TouchableOpacity>
+              ))
+            )}
+          </View>
+        ))}
+
+        <TouchableOpacity
+          onPress={() => setShowFilter(false)}
+        >
+          <Text style={styles.closeText}>
+            Close
+          </Text>
+        </TouchableOpacity>
+
+      </ScrollView>
+    </View>
+  </View>
+</Modal>
+    </SafeAreaView>
+   {/* ✅ Drawer OUTSIDE SafeAreaView so it covers full screen */}
+      <MegaMenuDrawer
+        visible={drawerVisible}
+        onClose={closeDrawer}
+        navigation={navigation}
+        initialCategory={drawerCategory}
+      />
+    </View>
+
+
+
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.white,
+  },
+
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  listContent: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.lg,
+  },
+
+  row: {
+    justifyContent: 'space-between',
+  },
+
+  sortFilterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: spacing.sm,
+    marginHorizontal: -spacing.md,
+    marginBottom: spacing.sm,
+  },
+
+  sortFilterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+
+  sortFilterText: {
+    ...typography.navLink,
+    marginLeft: 6,
+    color: colors.text,
+  },
+
+  divider: {
+    width: 1,
+    height: 16,
+    backgroundColor: colors.border,
+  },
+
+  itemCount: {
+    ...typography.small,
+    color: colors.textMuted,
+    marginBottom: spacing.sm,
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+  },
+
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    maxHeight: '80%',
+  },
+
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 20,
+  },
+
+  filterSection: {
+    marginBottom: 20,
+  },
+
+  filterHeading: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 10,
+  },
+
+  option: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+
+  closeText: {
+    textAlign: 'center',
+    marginTop: 20,
+    fontSize: 16,
+    marginBottom: 20,
+  },
+  priceInput: {
+  borderWidth: 1,
+  borderColor: '#ddd',
+  borderRadius: 8,
+  padding: 12,
+  marginBottom: 10,
+},
+
+applyButton: {
+  backgroundColor: '#000',
+  padding: 12,
+  borderRadius: 8,
+  alignItems: 'center',
+  marginBottom: 10,
+},
+});
