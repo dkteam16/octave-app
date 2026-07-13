@@ -1,5 +1,11 @@
-import React from 'react';
-import { TouchableOpacity, Image, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import React from "react";
+import {
+  TouchableOpacity,
+  Image,
+  Text,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
 
 // Full-width banner used on the Home screen to showcase one collection.
 // Matches the look of large image + title overlay at the bottom-left.
@@ -22,17 +28,17 @@ export default function CollectionBanner({ collection, onPress }) {
 
 const styles = StyleSheet.create({
   image: {
-    backgroundColor: '#eee',
+    backgroundColor: "#eee",
   },
   title: {
-    position: 'absolute',
+    position: "absolute",
     left: 16,
     bottom: 16,
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     letterSpacing: 1,
-    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowColor: "rgba(0,0,0,0.5)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },

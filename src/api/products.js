@@ -491,3 +491,86 @@ export async function logoutCustomer(accessToken) {
   `;
   await shopifyRequest(query, { accessToken });
 }
+
+export async function getSubCategoryMetadata(handles) {
+  const query = `
+    query GetCollectionMetadata($handle: String!) {
+      collection(handle: $handle) {
+        title
+        metafields(identifiers: [
+          {namespace: "custom", key: "multi_collection_image"},
+          {namespace: "custom", key: "multi_collection_name"}
+        ]) {
+          key
+          value
+          reference {
+            ... on MediaImage {
+              image {
+                url
+              }
+            }
+            ... on GenericFile {
+              url
+            }
+          }
+        }
+        products(first: 1) {
+          nodes {
+            featuredImage {
+              url
+            }
+          }
+        }
+      }
+    }
+  `;
+  
+  try {
+    const results = await Promise.all(
+      handles.map(async (handle) => {
+        try {
+          const res = await shopifyRequest(query, { handle });
+          const col = res?.collection;
+          if (!col) return { handle, title: null, imageUrl: null };
+
+          const metafields = col.metafields || [];
+          const imageMetafield = metafields.find(m => m && m.key === 'multi_collection_image');
+          const nameMetafield = metafields.find(m => m && m.key === 'multi_collection_name');
+
+          let displayName = null;
+          if (nameMetafield && nameMetafield.value) {
+            try {
+              const parsed = JSON.parse(nameMetafield.value);
+              displayName = Array.isArray(parsed) ? parsed[0] : parsed;
+            } catch (e) {
+              displayName = nameMetafield.value;
+            }
+          }
+
+          const metaImageUrl = imageMetafield?.reference?.image?.url || imageMetafield?.reference?.url || null;
+          const productImageUrl = col.products?.nodes[0]?.featuredImage?.url || null;
+
+          return {
+            handle,
+            title: displayName || col.title,
+            imageUrl: metaImageUrl || productImageUrl || null,
+          };
+        } catch (e) {
+          console.warn(`Error loading metadata for subcategory ${handle}:`, e);
+          return { handle, title: null, imageUrl: null };
+        }
+      })
+    );
+    return results.reduce((acc, curr) => {
+      acc[curr.handle] = {
+        title: curr.title,
+        imageUrl: curr.imageUrl,
+      };
+      return acc;
+    }, {});
+  } catch (err) {
+    console.log('Error fetching subcategory metadata:', err);
+    return {};
+  }
+}
+
