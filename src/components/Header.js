@@ -9,7 +9,7 @@
 // export default function Header({
 //   navigation,
 //   categories = [],
-//   storeName = 'OCTAVE NETTLE',
+//   storeName = 'OCTAVE METTLE',
 //   showDelivery = true,
 //   onPressSettings,
 // }) {
@@ -61,17 +61,22 @@
 //   deliveryText: { ...typography.tiny, color: colors.textMuted, textAlign: 'center' },
 // });
 
-
 //cat > /home/claude/shopify-app/src/components/Header.js << 'EOF'
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography } from '../theme';
+import React from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, spacing, typography } from "../theme";
 
 export default function Header({
   navigation,
   categories = [],
-  storeName = 'OCTAVE METTLE',
+  storeName = "OCTAVE METTLE",
   showDelivery = true,
   onPressSettings,
   onCategoryPress, // called with the category object when nav link tapped
@@ -86,7 +91,11 @@ export default function Header({
         </TouchableOpacity>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.navRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.navRow}
+      >
         {categories.map((cat) => (
           <TouchableOpacity
             key={cat.handle}
@@ -100,7 +109,9 @@ export default function Header({
 
       {showDelivery && (
         <View style={styles.deliveryRow}>
-          <Text style={styles.deliveryText}>Delivery within 4–6 working days</Text>
+          <Text style={styles.deliveryText}>
+            Delivery within 4–6 working days
+          </Text>
         </View>
       )}
     </View>
@@ -114,9 +125,9 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
   },
@@ -125,5 +136,9 @@ const styles = StyleSheet.create({
   navItem: { marginRight: 18 },
   navText: { ...typography.navLink, color: colors.text },
   deliveryRow: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
-  deliveryText: { ...typography.tiny, color: colors.textMuted, textAlign: 'center' },
+  deliveryText: {
+    ...typography.tiny,
+    color: colors.textMuted,
+    textAlign: "center",
+  },
 });

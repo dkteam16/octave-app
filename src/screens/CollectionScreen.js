@@ -311,7 +311,7 @@ export default function CollectionScreen({ route, navigation }) {
         <Header
           navigation={navigation}
           categories={NAV_CATEGORIES}
-          storeName="OCTAVE NETTLE"
+          storeName="OCTAVE METTLE"
           showDelivery={false}
           onCategoryPress={openDrawer}
           onPressSettings={() => navigation.navigate("Settings")}

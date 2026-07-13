@@ -104,11 +104,17 @@ export async function getProducts(first = 20) {
 const HOME_COLLECTION_HANDLES = [
   'all-clothing-women',
   'all-clothing-men',
-  'all-clothing-boys',
-  'all-clothing-girls',
+  'juniors-boys-shirts',
+  'juniors-t-shirts',
   'all-accessories-new',
   'shop-all-clearance',
 ];
+
+// Override titles for home page display (Shopify collection names don't match)
+const HOME_COLLECTION_TITLES = {
+  'juniors-boys-shirts': 'Boys',
+  'juniors-t-shirts': 'Girls',
+};
 
 export async function getCollections() {
   const query = `
@@ -149,7 +155,7 @@ export async function getCollections() {
       const fallbackImage = node.products.edges[0]?.node.featuredImage || null;
       return {
         id: node.id,
-        title: node.title,
+        title: HOME_COLLECTION_TITLES[node.handle] || node.title,
         handle: node.handle,
         image: node.image || fallbackImage,
       };

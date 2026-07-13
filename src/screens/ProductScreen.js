@@ -102,7 +102,7 @@
 //               <Header
 //                 navigation={navigation}
 //                 categories={NAV_CATEGORIES}
-//                 storeName="OCTAVE NETTLE"
+//                 storeName="OCTAVE METTLE"
 //                 showDelivery={false}
 //                 onCategoryPress={openDrawer}
 //                 onPressSettings={() => navigation.navigate('Settings')}
@@ -307,33 +307,39 @@
 //   relatedHeading: { ...typography.h2, fontSize: 14, paddingHorizontal: spacing.md, marginBottom: spacing.md },
 // });
 
-
-
-
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from "react";
 import {
-  View, Text, Image, ScrollView, TouchableOpacity,
-  ActivityIndicator, StyleSheet, Alert, useWindowDimensions, FlatList,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import * as WebBrowser from 'expo-web-browser';
-import { getProductByHandle, getProducts } from '../api/products';
-import { useCart } from '../context/CartContext';
-import { useWishlist } from '../context/WishlistContext';
-import ProductCard from '../components/ProductCard';
-import Header from '../components/Header';
-import MegaMenuDrawer from '../components/MegaMenuDrawer';
-import useMegaMenu from '../hooks/useMegaMenu';
-import { NAV_CATEGORIES } from '../navCategories';
-import { colors, spacing, typography, radius } from '../theme';
+  View,
+  Text,
+  Image,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  StyleSheet,
+  Alert,
+  useWindowDimensions,
+  FlatList,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
+import { getProductByHandle, getProducts } from "../api/products";
+import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
+import ProductCard from "../components/ProductCard";
+import Header from "../components/Header";
+import MegaMenuDrawer from "../components/MegaMenuDrawer";
+import useMegaMenu from "../hooks/useMegaMenu";
+import { NAV_CATEGORIES } from "../navCategories";
+import { colors, spacing, typography, radius } from "../theme";
 
 export default function ProductScreen({ route, navigation }) {
   const { handle } = route.params;
   const { width } = useWindowDimensions();
   const { addToCart, cart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
-  const { drawerVisible, drawerCategory, openDrawer, closeDrawer } = useMegaMenu();
+  const { drawerVisible, drawerCategory, openDrawer, closeDrawer } =
+    useMegaMenu();
 
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
@@ -365,7 +371,7 @@ export default function ProductScreen({ route, navigation }) {
         setRelated(others.filter((p) => p.handle !== handle));
       } catch (e) {}
     } catch (e) {
-      console.log('Product load error:', e);
+      console.log("Product load error:", e);
     } finally {
       setLoading(false);
     }
@@ -374,14 +380,14 @@ export default function ProductScreen({ route, navigation }) {
   if (loading) {
     return (
       <View style={styles.container}>
-        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+        <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
           <Header
             navigation={navigation}
             categories={NAV_CATEGORIES}
-            storeName="OCTAVE NETTLE"
+            storeName="OCTAVE METTLE"
             showDelivery={false}
             onCategoryPress={openDrawer}
-            onPressSettings={() => navigation.navigate('Settings')}
+            onPressSettings={() => navigation.navigate("Settings")}
           />
           <View style={styles.center}>
             <ActivityIndicator size="large" />
@@ -400,7 +406,7 @@ export default function ProductScreen({ route, navigation }) {
   if (!product) {
     return (
       <View style={styles.container}>
-        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+        <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
           <View style={styles.center}>
             <Text>Product not found.</Text>
           </View>
@@ -410,48 +416,52 @@ export default function ProductScreen({ route, navigation }) {
   }
 
   const selectedVariant = product.variants.find((variant) =>
-    variant.selectedOptions.every((opt) => selectedOptions[opt.name] === opt.value)
+    variant.selectedOptions.every(
+      (opt) => selectedOptions[opt.name] === opt.value,
+    ),
   );
   const wishlisted = isWishlisted(product.id);
 
   const handleAddToCart = async () => {
     if (!selectedVariant) {
-      Alert.alert('Select options', 'Please select all options before adding to bag.');
+      Alert.alert(
+        "Select options",
+        "Please select all options before adding to bag.",
+      );
       return;
     }
     if (!selectedVariant.availableForSale) {
-      Alert.alert('Out of stock', 'This item is currently out of stock.');
+      Alert.alert("Out of stock", "This item is currently out of stock.");
       return;
     }
     setAdding(true);
     try {
       const updatedCart = await addToCart(selectedVariant.id, 1);
       // Show options: keep shopping or go to checkout
-      Alert.alert(
-        'Added to bag ✓',
-        `${product.title} added to your bag.`,
-        [
-          { text: 'Continue Shopping', style: 'cancel' },
-          {
-            text: 'View Bag',
-            onPress: () => navigation.getParent()?.navigate('CartTab'),
+      Alert.alert("Added to bag ✓", `${product.title} added to your bag.`, [
+        { text: "Continue Shopping", style: "cancel" },
+        {
+          text: "View Bag",
+          onPress: () => navigation.getParent()?.navigate("CartTab"),
+        },
+        {
+          text: "Checkout Now",
+          onPress: async () => {
+            const checkoutUrl = updatedCart?.checkoutUrl || cart?.checkoutUrl;
+            if (checkoutUrl) {
+              await WebBrowser.openBrowserAsync(checkoutUrl);
+            } else {
+              navigation.getParent()?.navigate("CartTab");
+            }
           },
-          {
-            text: 'Checkout Now',
-            onPress: async () => {
-              const checkoutUrl = updatedCart?.checkoutUrl || cart?.checkoutUrl;
-              if (checkoutUrl) {
-                await WebBrowser.openBrowserAsync(checkoutUrl);
-              } else {
-                navigation.getParent()?.navigate('CartTab');
-              }
-            },
-          },
-        ]
-      );
+        },
+      ]);
     } catch (e) {
-      console.log('Add to cart error:', e);
-      Alert.alert('Error', 'Could not add this item to your bag. Please try again.');
+      console.log("Add to cart error:", e);
+      Alert.alert(
+        "Error",
+        "Could not add this item to your bag. Please try again.",
+      );
     } finally {
       setAdding(false);
     }
@@ -464,14 +474,14 @@ export default function ProductScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+      <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         <Header
           navigation={navigation}
           categories={NAV_CATEGORIES}
-          storeName="OCTAVE NETTLE"
+          storeName="OCTAVE METTLE"
           showDelivery={false}
           onCategoryPress={openDrawer}
-          onPressSettings={() => navigation.navigate('Settings')}
+          onPressSettings={() => navigation.navigate("Settings")}
         />
 
         <ScrollView showsVerticalScrollIndicator={false}>
@@ -495,7 +505,13 @@ export default function ProductScreen({ route, navigation }) {
             {product.images.length > 1 && (
               <View style={styles.dotsRow}>
                 {product.images.map((_, idx) => (
-                  <View key={idx} style={[styles.dot, idx === activeImageIndex && styles.dotActive]} />
+                  <View
+                    key={idx}
+                    style={[
+                      styles.dot,
+                      idx === activeImageIndex && styles.dotActive,
+                    ]}
+                  />
                 ))}
               </View>
             )}
@@ -505,8 +521,14 @@ export default function ProductScreen({ route, navigation }) {
             <Text style={styles.title}>{product.title}</Text>
 
             <View style={styles.starsRow}>
-              {[1,2,3,4,5].map((i) => (
-                <Ionicons key={i} name="star" size={13} color={colors.star} style={{ marginRight: 2 }} />
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Ionicons
+                  key={i}
+                  name="star"
+                  size={13}
+                  color={colors.star}
+                  style={{ marginRight: 2 }}
+                />
               ))}
               <Text style={styles.ratingText}>4.6</Text>
             </View>
@@ -522,7 +544,7 @@ export default function ProductScreen({ route, navigation }) {
               <View key={option.name} style={styles.optionGroup}>
                 <View style={styles.optionLabelRow}>
                   <Text style={styles.optionLabel}>{option.name}</Text>
-                  {option.name.toLowerCase() === 'size' && (
+                  {option.name.toLowerCase() === "size" && (
                     <TouchableOpacity>
                       <Text style={styles.sizeGuideLink}>Size Guide</Text>
                     </TouchableOpacity>
@@ -534,8 +556,10 @@ export default function ProductScreen({ route, navigation }) {
                     // Check if this variant is in stock
                     const variantForValue = product.variants.find((v) =>
                       v.selectedOptions.every((o) =>
-                        o.name === option.name ? o.value === value : selectedOptions[o.name] === o.value
-                      )
+                        o.name === option.name
+                          ? o.value === value
+                          : selectedOptions[o.name] === o.value,
+                      ),
                     );
                     const inStock = variantForValue?.availableForSale !== false;
                     return (
@@ -546,13 +570,20 @@ export default function ProductScreen({ route, navigation }) {
                           isSelected && styles.optionPillSelected,
                           !inStock && styles.optionPillOutOfStock,
                         ]}
-                        onPress={() => setSelectedOptions((prev) => ({ ...prev, [option.name]: value }))}
+                        onPress={() =>
+                          setSelectedOptions((prev) => ({
+                            ...prev,
+                            [option.name]: value,
+                          }))
+                        }
                       >
-                        <Text style={[
-                          styles.optionPillText,
-                          isSelected && styles.optionPillTextSelected,
-                          !inStock && styles.optionPillTextMuted,
-                        ]}>
+                        <Text
+                          style={[
+                            styles.optionPillText,
+                            isSelected && styles.optionPillTextSelected,
+                            !inStock && styles.optionPillTextMuted,
+                          ]}
+                        >
                           {value}
                         </Text>
                       </TouchableOpacity>
@@ -570,7 +601,7 @@ export default function ProductScreen({ route, navigation }) {
                 hitSlop={8}
               >
                 <Ionicons
-                  name={wishlisted ? 'heart' : 'heart-outline'}
+                  name={wishlisted ? "heart" : "heart-outline"}
                   size={22}
                   color={wishlisted ? colors.danger : colors.text}
                 />
@@ -578,17 +609,18 @@ export default function ProductScreen({ route, navigation }) {
               <TouchableOpacity
                 style={[
                   styles.addButton,
-                  (!selectedVariant?.availableForSale || adding) && styles.addButtonDisabled,
+                  (!selectedVariant?.availableForSale || adding) &&
+                    styles.addButtonDisabled,
                 ]}
                 disabled={!selectedVariant?.availableForSale || adding}
                 onPress={handleAddToCart}
               >
                 <Text style={styles.addButtonText}>
                   {adding
-                    ? 'Adding...'
+                    ? "Adding..."
                     : !selectedVariant?.availableForSale
-                    ? 'Out of Stock'
-                    : 'ADD TO BAG'}
+                      ? "Out of Stock"
+                      : "ADD TO BAG"}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -601,12 +633,16 @@ export default function ProductScreen({ route, navigation }) {
                   setAdding(true);
                   try {
                     const updatedCart = await addToCart(selectedVariant.id, 1);
-                    const checkoutUrl = updatedCart?.checkoutUrl || cart?.checkoutUrl;
+                    const checkoutUrl =
+                      updatedCart?.checkoutUrl || cart?.checkoutUrl;
                     if (checkoutUrl) {
                       await WebBrowser.openBrowserAsync(checkoutUrl);
                     }
                   } catch (e) {
-                    Alert.alert('Error', 'Could not proceed to checkout. Please try again.');
+                    Alert.alert(
+                      "Error",
+                      "Could not proceed to checkout. Please try again.",
+                    );
                   } finally {
                     setAdding(false);
                   }
@@ -622,7 +658,11 @@ export default function ProductScreen({ route, navigation }) {
               onPress={() => setDescExpanded((v) => !v)}
             >
               <Text style={styles.accordionTitle}>Description</Text>
-              <Ionicons name={descExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.text} />
+              <Ionicons
+                name={descExpanded ? "chevron-up" : "chevron-down"}
+                size={18}
+                color={colors.text}
+              />
             </TouchableOpacity>
             {descExpanded && (
               <Text style={styles.description}>{product.description}</Text>
@@ -634,11 +674,16 @@ export default function ProductScreen({ route, navigation }) {
               onPress={() => setManuDetailsExpanded((v) => !v)}
             >
               <Text style={styles.accordionTitle}>Manufacturer Details</Text>
-              <Ionicons name={manuDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.text} />
+              <Ionicons
+                name={manuDetailsExpanded ? "chevron-up" : "chevron-down"}
+                size={18}
+                color={colors.text}
+              />
             </TouchableOpacity>
             {manuDetailsExpanded && (
               <Text style={styles.description}>
-                Octave Apparels (Head Office) G.T. Road West, Near Jalandhar Bypass, Ludhiana, Punjab 141008
+                Octave Apparels (Head Office) G.T. Road West, Near Jalandhar
+                Bypass, Ludhiana, Punjab 141008
               </Text>
             )}
 
@@ -659,7 +704,9 @@ export default function ProductScreen({ route, navigation }) {
                   <View style={{ width: 140, marginRight: spacing.md }}>
                     <ProductCard
                       product={item}
-                      onPress={() => navigation.push('Product', { handle: item.handle })}
+                      onPress={() =>
+                        navigation.push("Product", { handle: item.handle })
+                      }
                     />
                   </View>
                 )}
@@ -684,57 +731,134 @@ export default function ProductScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
   dotsRow: {
-    position: 'absolute', bottom: 10, left: 0, right: 0,
-    flexDirection: 'row', justifyContent: 'center',
+    position: "absolute",
+    bottom: 10,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
   },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.25)', marginHorizontal: 3 },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "rgba(0,0,0,0.25)",
+    marginHorizontal: 3,
+  },
   dotActive: { backgroundColor: colors.text, width: 6, height: 6 },
   content: { padding: spacing.md },
   title: { ...typography.h1, fontSize: 16, color: colors.text },
-  starsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  starsRow: { flexDirection: "row", alignItems: "center", marginTop: 6 },
   ratingText: { ...typography.tiny, color: colors.textMuted, marginLeft: 4 },
   price: { ...typography.h1, marginTop: spacing.sm, color: colors.text },
   optionGroup: { marginTop: spacing.lg },
-  optionLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  optionLabelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   optionLabel: { ...typography.h2, fontSize: 13 },
-  sizeGuideLink: { ...typography.small, textDecorationLine: 'underline', color: colors.textMuted },
-  optionValues: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing.sm },
+  sizeGuideLink: {
+    ...typography.small,
+    textDecorationLine: "underline",
+    color: colors.textMuted,
+  },
+  optionValues: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: spacing.sm,
+  },
   optionPill: {
-    minWidth: 40, height: 40, borderRadius: radius.pill, borderWidth: 1,
-    borderColor: colors.borderDark, justifyContent: 'center', alignItems: 'center',
+    minWidth: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderDark,
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 8,
   },
-  optionPillSelected: { borderColor: colors.black, backgroundColor: colors.black },
-  optionPillOutOfStock: { borderColor: '#ddd', backgroundColor: '#f5f5f5' },
+  optionPillSelected: {
+    borderColor: colors.black,
+    backgroundColor: colors.black,
+  },
+  optionPillOutOfStock: { borderColor: "#ddd", backgroundColor: "#f5f5f5" },
   optionPillText: { fontSize: 13, color: colors.text },
   optionPillTextSelected: { color: colors.white },
-  optionPillTextMuted: { color: '#bbb' },
-  addRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, gap: spacing.md },
+  optionPillTextMuted: { color: "#bbb" },
+  addRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: spacing.lg,
+    gap: spacing.md,
+  },
   wishlistButton: {
-    width: 48, height: 48, borderRadius: radius.md, borderWidth: 1,
-    borderColor: colors.borderDark, justifyContent: 'center', alignItems: 'center',
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderDark,
+    justifyContent: "center",
+    alignItems: "center",
   },
   addButton: {
-    flex: 1, backgroundColor: colors.black, paddingVertical: 14,
-    borderRadius: radius.md, alignItems: 'center',
+    flex: 1,
+    backgroundColor: colors.black,
+    paddingVertical: 14,
+    borderRadius: radius.md,
+    alignItems: "center",
   },
-  addButtonDisabled: { backgroundColor: '#999' },
-  addButtonText: { color: colors.white, fontSize: 14, fontWeight: '600', letterSpacing: 0.5 },
+  addButtonDisabled: { backgroundColor: "#999" },
+  addButtonText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: "600",
+    letterSpacing: 0.5,
+  },
   buyNowButton: {
-    backgroundColor: colors.white, paddingVertical: 14, borderRadius: radius.md,
-    alignItems: 'center', marginTop: spacing.sm,
-    borderWidth: 1, borderColor: colors.black,
+    backgroundColor: colors.white,
+    paddingVertical: 14,
+    borderRadius: radius.md,
+    alignItems: "center",
+    marginTop: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.black,
   },
-  buyNowButtonText: { color: colors.black, fontSize: 14, fontWeight: '600', letterSpacing: 0.5 },
+  buyNowButtonText: {
+    color: colors.black,
+    fontSize: 14,
+    fontWeight: "600",
+    letterSpacing: 0.5,
+  },
   accordionHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: spacing.md, borderTopWidth: 1, borderColor: colors.border, marginTop: spacing.lg,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    marginTop: spacing.lg,
   },
   accordionTitle: { ...typography.h2, fontSize: 14 },
-  description: { ...typography.body, lineHeight: 20, color: colors.textMuted, paddingBottom: spacing.md },
-  sectionDivider: { borderTopWidth: 1, borderColor: colors.border, marginTop: spacing.md },
+  description: {
+    ...typography.body,
+    lineHeight: 20,
+    color: colors.textMuted,
+    paddingBottom: spacing.md,
+  },
+  sectionDivider: {
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    marginTop: spacing.md,
+  },
   relatedSection: { marginTop: spacing.lg, paddingBottom: spacing.lg },
-  relatedHeading: { ...typography.h2, fontSize: 14, paddingHorizontal: spacing.md, marginBottom: spacing.md },
+  relatedHeading: {
+    ...typography.h2,
+    fontSize: 14,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
+  },
 });
