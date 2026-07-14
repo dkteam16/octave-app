@@ -31,6 +31,7 @@ export default function SearchScreen({ navigation }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
+  const [expandedCategory, setExpandedCategory] = useState(null);
   const debounceRef = useRef(null);
 
   const runSearch = useCallback(async (text) => {
@@ -83,36 +84,91 @@ export default function SearchScreen({ navigation }) {
           <Ionicons name="search" size={18} color={colors.textMuted} />
         </View>
 
-        {/* ✅ Category list — tapping a category NOW opens the drawer */}
+        {/* ✅ Category list — tapping a category opens it (Clearance shows accordion) */}
         {!showingResults && (
           <FlatList
             data={NAV_CATEGORIES}
             keyExtractor={(item) => item.handle}
             contentContainerStyle={styles.categoryList}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.categoryRow}
-                onPress={() => {
-                  const collectionHandle =
-                    CATEGORY_COLLECTION_MAP[item.title] || item.handle;
-                  navigation.navigate("Collection", {
-                    handle: collectionHandle,
-                    title: item.title,
-                  });
-                }}
-              >
-                <View style={styles.categoryIconWrap}>
-                  <Ionicons name={item.icon} size={18} color={colors.text} />
+            renderItem={({ item }) => {
+              const isClearance = item.title === "Clearance";
+              const isExpanded = expandedCategory === item.title;
+
+              return (
+                <View>
+                  <TouchableOpacity
+                    style={styles.categoryRow}
+                    onPress={() => {
+                      if (isClearance) {
+                        setExpandedCategory(isExpanded ? null : item.title);
+                      } else {
+                        const collectionHandle =
+                          CATEGORY_COLLECTION_MAP[item.title] || item.handle;
+                        navigation.navigate("Collection", {
+                          handle: collectionHandle,
+                          title: item.title,
+                        });
+                      }
+                    }}
+                  >
+                    <View style={styles.categoryIconWrap}>
+                      <Ionicons name={item.icon} size={18} color={colors.text} />
+                    </View>
+                    <Text style={styles.categoryText}>{item.title}</Text>
+                    <Ionicons
+                      name={isClearance ? (isExpanded ? "chevron-up" : "chevron-down") : "chevron-forward"}
+                      size={14}
+                      color={colors.textLight}
+                      style={{ marginLeft: "auto" }}
+                    />
+                  </TouchableOpacity>
+
+                  {/* Clearance subcategories accordion */}
+                  {isClearance && isExpanded && item.subCategories && (
+                    <View style={styles.accordionContainer}>
+                      {item.subCategories
+                        .filter((group) => ["Men", "Women", "Boys", "Girls"].includes(group.title))
+                        .map((group) => {
+                          const shopAll = group.items.find((i) => i.title.startsWith("Shop All"));
+                          const handle = shopAll ? shopAll.handle : group.items[0]?.handle;
+                          return (
+                            <TouchableOpacity
+                              key={group.title}
+                              style={styles.subcategoryRow}
+                              onPress={() => {
+                                navigation.navigate("Collection", {
+                                  handle: handle,
+                                  title: `${group.title} Clearance`,
+                                });
+                              }}
+                            >
+                              <View style={styles.subcategoryIconWrap}>
+                                <Ionicons
+                                  name={
+                                    group.title === "Men" ? "man-outline"
+                                    : group.title === "Women" ? "woman-outline"
+                                    : group.title === "Boys" ? "boy-outline"
+                                    : "girl-outline"
+                                  }
+                                  size={16}
+                                  color={colors.text}
+                                />
+                              </View>
+                              <Text style={styles.subcategoryText}>{group.title}</Text>
+                              <Ionicons
+                                name="chevron-forward"
+                                size={12}
+                                color={colors.textLight}
+                                style={{ marginLeft: "auto" }}
+                              />
+                            </TouchableOpacity>
+                          );
+                        })}
+                    </View>
+                  )}
                 </View>
-                <Text style={styles.categoryText}>{item.title}</Text>
-                <Ionicons
-                  name="chevron-forward"
-                  size={14}
-                  color={colors.textLight}
-                  style={{ marginLeft: "auto" }}
-                />
-              </TouchableOpacity>
-            )}
+              );
+            }}
           />
         )}
 
@@ -188,6 +244,28 @@ const styles = StyleSheet.create({
     marginRight: spacing.md,
   },
   categoryText: { ...typography.body, color: colors.text, flex: 1 },
+  accordionContainer: {
+    backgroundColor: colors.backgroundMuted,
+  },
+  subcategoryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    paddingLeft: spacing.lg + 8,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+  },
+  subcategoryIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.sm,
+    backgroundColor: colors.white,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: spacing.md,
+  },
+  subcategoryText: { ...typography.small, color: colors.text, flex: 1 },
   resultsList: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,

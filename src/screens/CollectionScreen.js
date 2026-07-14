@@ -126,7 +126,31 @@ const getSubCategories = (handle) => {
   if (!handle) return [];
   const handleLower = handle.toLowerCase();
 
-  // 1. Try to find parent category by matching the handle exactly or finding it in the subcategory items
+  const clearanceCategory = NAV_CATEGORIES.find(
+    (cat) => cat.title === "Clearance",
+  );
+
+  // 1. Check if this handle belongs to a Clearance subcategory group (Men/Women/Boys/Girls)
+  if (clearanceCategory && clearanceCategory.subCategories) {
+    for (const group of clearanceCategory.subCategories) {
+      if (
+        group.items &&
+        group.items.some(
+          (item) => item.handle.toLowerCase() === handleLower,
+        )
+      ) {
+        // Found the group this clearance handle belongs to — return its items
+        return group.items
+          .filter((item) => item.handle.toLowerCase() !== handleLower)
+          .map((item) => ({
+            title: item.title,
+            handle: item.handle,
+          }));
+      }
+    }
+  }
+
+  // 2. For non-clearance: find parent category via exact handle match or "Clothing" subcategory
   let parentCategory = null;
 
   for (const cat of NAV_CATEGORIES) {
@@ -150,7 +174,7 @@ const getSubCategories = (handle) => {
     }
   }
 
-  // 2. Fallback check: string matching on handle name if not found in NAV_CATEGORIES structure
+  // 3. Fallback: string matching on handle name
   if (!parentCategory) {
     if (handleLower.includes("women")) {
       parentCategory = NAV_CATEGORIES.find((cat) => cat.title === "Women");
@@ -169,7 +193,6 @@ const getSubCategories = (handle) => {
       (sub) => sub.title === "Clothing",
     );
     if (clothingSub && clothingSub.items) {
-      // Exclude "All Clothing" since that represents the parent collection itself
       return clothingSub.items
         .filter((item) => item.title !== "All Clothing")
         .map((item) => ({
