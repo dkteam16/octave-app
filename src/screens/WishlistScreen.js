@@ -134,6 +134,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     letterSpacing: 0.5,
   },
-  listContent: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
+  listContent: { paddingHorizontal: spacing.md, paddingBottom: 100 },
   row: { justifyContent: "space-between" },
 });

@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   searchInput: { flex: 1, fontSize: 14, color: colors.text },
-  categoryList: { paddingTop: spacing.sm },
+  categoryList: { paddingTop: spacing.sm, paddingBottom: 100 },
   categoryRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   resultsList: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
+    paddingBottom: 100,
   },
   row: { justifyContent: "space-between" },
   noResults: {

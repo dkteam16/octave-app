@@ -331,7 +331,94 @@ import Header from "../components/Header";
 import MegaMenuDrawer from "../components/MegaMenuDrawer";
 import useMegaMenu from "../hooks/useMegaMenu";
 import { NAV_CATEGORIES } from "../navCategories";
+import namer from "color-namer";
 import { colors, spacing, typography, radius } from "../theme";
+
+const getColorHex = (colorValue) => {
+  if (!colorValue) return "#ccc";
+
+  let value = colorValue.trim();
+
+  // Already #RRGGBB
+  if (/^#([0-9a-f]{3}){1,2}$/i.test(value)) {
+    return value;
+  }
+
+  // Hex without #
+  if (/^([0-9a-f]{3}){1,2}$/i.test(value)) {
+    return `#${value}`;
+  }
+
+  // Not a hex value
+  return "#cccccc";
+};
+
+const hexToRgb = (hex) => {
+  const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+  const fullHex = hex.replace(
+    shorthandRegex,
+    (m, r, g, b) => r + r + g + g + b + b,
+  );
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
+  return result
+    ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16),
+      }
+    : null;
+};
+
+const getClosestColorName = (hexCode) => {
+  const targetRgb = hexToRgb(hexCode);
+  if (!targetRgb) return hexCode;
+
+  let minDistance = Infinity;
+  let closestName = "";
+
+  for (const [name, hex] of Object.entries(COLOR_MAP)) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) continue;
+
+    const distance = Math.sqrt(
+      Math.pow(targetRgb.r - rgb.r, 2) +
+        Math.pow(targetRgb.g - rgb.g, 2) +
+        Math.pow(targetRgb.b - rgb.b, 2),
+    );
+
+    if (distance < minDistance) {
+      minDistance = distance;
+      closestName = name;
+    }
+  }
+
+  return closestName
+    ? closestName.charAt(0).toUpperCase() + closestName.slice(1)
+    : hexCode;
+};
+
+const getColorName = (colorValue) => {
+  if (!colorValue) return "";
+
+  let value = colorValue.trim();
+
+  // Add # if missing
+  if (/^([0-9a-f]{3}){1,2}$/i.test(value)) {
+    value = `#${value}`;
+  }
+
+  // If it's a hex value, get the nearest color name
+  if (/^#([0-9a-f]{3}){1,2}$/i.test(value)) {
+    try {
+      return namer(value).ntc[0].name;
+    } catch {
+      return value;
+    }
+  }
+
+  // Already a color name
+  return colorValue;
+};
 
 export default function ProductScreen({ route, navigation }) {
   const { handle } = route.params;
@@ -484,7 +571,10 @@ export default function ProductScreen({ route, navigation }) {
           onPressSettings={() => navigation.navigate("Settings")}
         />
 
-        <ScrollView showsVerticalScrollIndicator={false}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 100 }}
+        >
           {/* Image carousel */}
           <View>
             <ScrollView
@@ -540,58 +630,102 @@ export default function ProductScreen({ route, navigation }) {
             )}
 
             {/* Option pickers */}
-            {product.options.map((option) => (
-              <View key={option.name} style={styles.optionGroup}>
-                <View style={styles.optionLabelRow}>
-                  <Text style={styles.optionLabel}>{option.name}</Text>
-                  {option.name.toLowerCase() === "size" && (
-                    <TouchableOpacity>
-                      <Text style={styles.sizeGuideLink}>Size Guide</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-                <View style={styles.optionValues}>
-                  {option.values.map((value) => {
-                    const isSelected = selectedOptions[option.name] === value;
-                    // Check if this variant is in stock
-                    const variantForValue = product.variants.find((v) =>
-                      v.selectedOptions.every((o) =>
-                        o.name === option.name
-                          ? o.value === value
-                          : selectedOptions[o.name] === o.value,
-                      ),
-                    );
-                    const inStock = variantForValue?.availableForSale !== false;
-                    return (
-                      <TouchableOpacity
-                        key={value}
-                        style={[
-                          styles.optionPill,
-                          isSelected && styles.optionPillSelected,
-                          !inStock && styles.optionPillOutOfStock,
-                        ]}
-                        onPress={() =>
-                          setSelectedOptions((prev) => ({
-                            ...prev,
-                            [option.name]: value,
-                          }))
-                        }
-                      >
-                        <Text
-                          style={[
-                            styles.optionPillText,
-                            isSelected && styles.optionPillTextSelected,
-                            !inStock && styles.optionPillTextMuted,
-                          ]}
-                        >
-                          {value}
+            {product.options.map((option) => {
+              const isColorOption =
+                option.name.toLowerCase() === "color" ||
+                option.name.toLowerCase() === "colour";
+              return (
+                <View key={option.name} style={styles.optionGroup}>
+                  <View style={styles.optionLabelRow}>
+                    {isColorOption ? (
+                      <Text style={styles.optionLabel}>
+                        {option.name}:{" "}
+                        <Text style={styles.selectedOptionValue}>
+                          {getColorName(selectedOptions[option.name])}
                         </Text>
+                      </Text>
+                    ) : (
+                      <Text style={styles.optionLabel}>{option.name}</Text>
+                    )}
+                    {option.name.toLowerCase() === "size" && (
+                      <TouchableOpacity>
+                        <Text style={styles.sizeGuideLink}>Size Guide</Text>
                       </TouchableOpacity>
-                    );
-                  })}
+                    )}
+                  </View>
+                  <View style={styles.optionValues}>
+                    {option.values.map((value) => {
+                      const isSelected = selectedOptions[option.name] === value;
+                      // Check if this variant is in stock
+                      const variantForValue = product.variants.find((v) =>
+                        v.selectedOptions.every((o) =>
+                          o.name === option.name
+                            ? o.value === value
+                            : selectedOptions[o.name] === o.value,
+                        ),
+                      );
+                      const inStock =
+                        variantForValue?.availableForSale !== false;
+
+                      if (isColorOption) {
+                        const colorHex = getColorHex(value);
+                        return (
+                          <TouchableOpacity
+                            key={value}
+                            style={[
+                              styles.colorOptionContainer,
+                              isSelected && styles.colorOptionContainerSelected,
+                              !inStock && styles.colorOptionOutOfStock,
+                            ]}
+                            onPress={() =>
+                              setSelectedOptions((prev) => ({
+                                ...prev,
+                                [option.name]: value,
+                              }))
+                            }
+                          >
+                            <View
+                              style={[
+                                styles.colorSquare,
+                                { backgroundColor: colorHex },
+                                isSelected && styles.colorSquareSelected,
+                              ]}
+                            />
+                          </TouchableOpacity>
+                        );
+                      }
+
+                      return (
+                        <TouchableOpacity
+                          key={value}
+                          style={[
+                            styles.optionPill,
+                            isSelected && styles.optionPillSelected,
+                            !inStock && styles.optionPillOutOfStock,
+                          ]}
+                          onPress={() =>
+                            setSelectedOptions((prev) => ({
+                              ...prev,
+                              [option.name]: value,
+                            }))
+                          }
+                        >
+                          <Text
+                            style={[
+                              styles.optionPillText,
+                              isSelected && styles.optionPillTextSelected,
+                              !inStock && styles.optionPillTextMuted,
+                            ]}
+                          >
+                            {value}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
 
             {/* Add to bag + wishlist row */}
             <View style={styles.addRow}>
@@ -760,6 +894,33 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   optionLabel: { ...typography.h2, fontSize: 13 },
+  selectedOptionValue: { fontWeight: "bold", color: colors.text },
+  colorOptionContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: "transparent",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  colorOptionContainerSelected: {
+    borderColor: colors.black,
+  },
+  colorSquare: {
+    width: 30,
+    height: 30,
+    borderRadius: 4,
+    borderWidth: 0.5,
+    borderColor: "rgba(0,0,0,0.1)",
+  },
+  colorSquareSelected: {
+    width: 24,
+    height: 24,
+  },
+  colorOptionOutOfStock: {
+    opacity: 0.4,
+  },
   sizeGuideLink: {
     ...typography.small,
     textDecorationLine: "underline",

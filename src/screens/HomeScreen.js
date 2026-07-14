@@ -229,6 +229,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 24,
   },
-  listContent: { paddingBottom: 24 },
+  listContent: { paddingBottom: 100 },
   errorText: { textAlign: "center", color: "#a32d2d" },
 });

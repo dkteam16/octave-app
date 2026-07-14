@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
 
   listContent: {
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.lg,
+    paddingBottom: 100,
   },
 
   row: {
