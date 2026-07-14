@@ -186,10 +186,14 @@ export default function CollectionScreen({ route, navigation }) {
   const { handle } = route.params;
 
   const [collection, setCollection] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [pageInfo, setPageInfo] = useState({ hasNextPage: false, endCursor: null });
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [subCategoryData, setSubCategoryData] = useState([]);
 
   const [filters, setFilters] = useState([]);
+  const [activeFilter, setActiveFilter] = useState(null);
   const [showSort, setShowSort] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
   const [sortKey, setSortKey] = useState("COLLECTION_DEFAULT");
@@ -206,9 +210,14 @@ export default function CollectionScreen({ route, navigation }) {
   const loadCollection = async () => {
     try {
       setLoading(true);
-      const data = await getCollectionByHandle(handle, 30);
+      const data = await getCollectionByHandle(handle, 20);
       setCollection(data);
+      setProducts(data?.products || []);
+      setPageInfo(data?.pageInfo || { hasNextPage: false, endCursor: null });
       setFilters(data?.filters || []);
+      setActiveFilter(null);
+      setMinPrice("");
+      setMaxPrice("");
 
       // Load subcategories in parallel (non-blocking)
       loadSubCategories(handle);
@@ -216,6 +225,31 @@ export default function CollectionScreen({ route, navigation }) {
       console.log(error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadMore = async () => {
+    if (!pageInfo.hasNextPage || loadingMore || loading) return;
+
+    try {
+      setLoadingMore(true);
+      const filtersArray = activeFilter ? [activeFilter] : [];
+      const data = await getCollectionByHandle(
+        handle,
+        20,
+        pageInfo.endCursor,
+        filtersArray,
+        sortKey,
+        reverse
+      );
+      if (data) {
+        setProducts((prev) => [...prev, ...data.products]);
+        setPageInfo(data.pageInfo || { hasNextPage: false, endCursor: null });
+      }
+    } catch (error) {
+      console.log("Error loading more products:", error);
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -251,12 +285,25 @@ export default function CollectionScreen({ route, navigation }) {
   const applyFilter = async (shopifyFilter) => {
     try {
       setLoading(true);
-
-      const data = await getCollectionByHandle(handle, 30, [shopifyFilter]);
+      const filtersArray = shopifyFilter ? [shopifyFilter] : [];
+      const data = await getCollectionByHandle(
+        handle,
+        20,
+        null,
+        filtersArray,
+        sortKey,
+        reverse
+      );
 
       setCollection(data);
-      setFilters(data.filters);
-
+      setProducts(data?.products || []);
+      setPageInfo(data?.pageInfo || { hasNextPage: false, endCursor: null });
+      setFilters(data?.filters || []);
+      setActiveFilter(shopifyFilter);
+      if (!shopifyFilter) {
+        setMinPrice("");
+        setMaxPrice("");
+      }
       setShowFilter(false);
     } catch (error) {
       console.log(error);
@@ -265,20 +312,26 @@ export default function CollectionScreen({ route, navigation }) {
     }
   };
 
-  const applySort = async (sortKey, reverse = false) => {
+  const applySort = async (newSortKey, newReverse = false) => {
     try {
       setLoading(true);
+      setSortKey(newSortKey);
+      setReverse(newReverse);
 
+      const filtersArray = activeFilter ? [activeFilter] : [];
       const data = await getCollectionByHandle(
         handle,
-        30,
-        [], // no filters for now
-        sortKey,
-        reverse,
+        20,
+        null,
+        filtersArray,
+        newSortKey,
+        newReverse
       );
 
       setCollection(data);
-      setFilters(data.filters);
+      setProducts(data?.products || []);
+      setPageInfo(data?.pageInfo || { hasNextPage: false, endCursor: null });
+      setFilters(data?.filters || []);
       setShowSort(false);
     } catch (error) {
       console.log("Sort error:", error);
@@ -317,11 +370,22 @@ export default function CollectionScreen({ route, navigation }) {
           onPressSettings={() => navigation.navigate("Settings")}
         />
         <FlatList
-          data={collection.products}
+          data={products}
           keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.listContent}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator
+                size="small"
+                color={colors.primary}
+                style={{ paddingVertical: spacing.md }}
+              />
+            ) : null
+          }
           ListHeaderComponent={
             <>
               <View style={styles.sortFilterRow}>
@@ -353,10 +417,6 @@ export default function CollectionScreen({ route, navigation }) {
                   <Text style={styles.sortFilterText}>FILTER</Text>
                 </TouchableOpacity>
               </View>
-
-              {/* <Text style={styles.shippingText}>
-              Shipping in 6 business days*
-            </Text> */}
 
               {subCategoryData && subCategoryData.length > 0 && (
                 <ScrollView
@@ -417,7 +477,7 @@ export default function CollectionScreen({ route, navigation }) {
               )}
 
               <Text style={styles.itemCount}>
-                {collection.products.length} Items
+                {products.length} Items
               </Text>
             </>
           }
@@ -557,6 +617,15 @@ export default function CollectionScreen({ route, navigation }) {
                     )}
                   </View>
                 ))}
+
+                {activeFilter && (
+                  <TouchableOpacity
+                    style={styles.clearFilterButton}
+                    onPress={() => applyFilter(null)}
+                  >
+                    <Text style={styles.clearFilterText}>Clear Filters</Text>
+                  </TouchableOpacity>
+                )}
 
                 <TouchableOpacity onPress={() => setShowFilter(false)}>
                   <Text style={styles.closeText}>Close</Text>
@@ -758,5 +827,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
     marginBottom: 10,
+  },
+  clearFilterButton: {
+    paddingVertical: 12,
+    alignItems: "center",
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: "#000",
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  clearFilterText: {
+    color: "#000",
+    fontSize: 14,
+    fontWeight: "600",
   },
 });

@@ -641,7 +641,7 @@ export default function ProductScreen({ route, navigation }) {
                       <Text style={styles.optionLabel}>
                         {option.name}:{" "}
                         <Text style={styles.selectedOptionValue}>
-                          {getColorName(selectedOptions[option.name])}
+                          {/* {getColorName(selectedOptions[option.name])} */}
                         </Text>
                       </Text>
                     ) : (
@@ -935,7 +935,7 @@ const styles = StyleSheet.create({
   optionPill: {
     minWidth: 40,
     height: 40,
-    borderRadius: radius.pill,
+    borderRadius: 4,
     borderWidth: 1,
     borderColor: colors.borderDark,
     justifyContent: "center",

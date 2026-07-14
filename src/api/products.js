@@ -168,6 +168,7 @@ export async function getCollections() {
 export async function getCollectionByHandle(
   handle,
   first = 20,
+  after = null,
   filters = [],
   sortKey = 'COLLECTION_DEFAULT',
   reverse = false
@@ -176,6 +177,7 @@ export async function getCollectionByHandle(
     query GetCollection(
       $handle: String!,
       $first: Int!,
+      $after: String,
       $filters: [ProductFilter!],
       $sortKey: ProductCollectionSortKeys,
       $reverse: Boolean
@@ -187,10 +189,15 @@ export async function getCollectionByHandle(
 
         products(
           first: $first
+          after: $after
           filters: $filters
           sortKey: $sortKey
           reverse: $reverse
         ) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
           filters {
             id
             label
@@ -214,6 +221,7 @@ export async function getCollectionByHandle(
   const data = await shopifyRequest(query, {
     handle,
     first,
+    after,
     filters,
     sortKey,
     reverse,
@@ -224,6 +232,7 @@ export async function getCollectionByHandle(
   return {
     ...data.collection,
     products: data.collection.products.nodes,
+    pageInfo: data.collection.products.pageInfo,
     filters: data.collection.products.filters,
   };
 }

@@ -24,7 +24,7 @@ const CATEGORY_COLLECTION_MAP = {
   Boys: "all-clothing-boys",
   Girls: "all-clothing-girls",
   Accessories: "all-accessories",
-  Clearance: "shop-all-clearance",
+  Clearance: "shop-all-men-clearance",
 };
 
 export default function SearchScreen({ navigation }) {
