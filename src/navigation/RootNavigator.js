@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { View, StyleSheet, Platform } from 'react-native';
 import { useCart } from '../context/CartContext';
 import { colors } from '../theme';
 
@@ -87,11 +88,11 @@ function AccountStack() {
 }
 
 const TAB_ICONS = {
-  ShopTab: { active: 'home', inactive: 'home-outline' },
-  SearchTab: { active: 'search', inactive: 'search-outline' },
-  WishlistTab: { active: 'heart', inactive: 'heart-outline' },
-  AccountTab: { active: 'person', inactive: 'person-outline' },
-  CartTab: { active: 'bag', inactive: 'bag-outline' },
+  ShopTab: { active: 'home-outline', inactive: 'home-outline' },
+  WishlistTab: { active: 'heart-outline', inactive: 'heart-outline' },
+  SearchTab: { active: 'search-outline', inactive: 'search-outline' },
+  AccountTab: { active: 'person-outline', inactive: 'person-outline' },
+  CartTab: { active: 'bag-outline', inactive: 'bag-outline' },
 };
 
 export default function RootNavigator() {
@@ -105,17 +106,25 @@ export default function RootNavigator() {
           headerShown: false,
           tabBarShowLabel: false,
           tabBarActiveTintColor: colors.black,
-          tabBarInactiveTintColor: colors.textLight,
-          tabBarStyle: { borderTopColor: colors.border },
+          tabBarInactiveTintColor: colors.text,
+          tabBarStyle: styles.tabBar,
+          safeAreaInsets: { bottom: 0, top: 0, left: 0, right: 0 },
           tabBarIcon: ({ focused, color, size }) => {
             const icons = TAB_ICONS[route.name];
-            return <Ionicons name={focused ? icons.active : icons.inactive} size={size} color={color} />;
+            return (
+              <View style={[
+                styles.iconContainer,
+                focused && styles.iconContainerActive
+              ]}>
+                <Ionicons name={focused ? icons.active : icons.inactive} size={24} color={color} />
+              </View>
+            );
           },
         })}
       >
         <Tab.Screen name="ShopTab" component={HomeStack} />
-        <Tab.Screen name="SearchTab" component={SearchStack} />
         <Tab.Screen name="WishlistTab" component={WishlistStack} />
+        <Tab.Screen name="SearchTab" component={SearchStack} />
         <Tab.Screen name="AccountTab" component={AccountStack} />
         <Tab.Screen
           name="CartTab"
@@ -129,3 +138,32 @@ export default function RootNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBar: {
+    position: 'absolute',
+    bottom: Platform.OS === 'ios' ? 34 : 20,
+    left: 20,
+    right: 20,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#ffffff',
+    borderTopWidth: 0,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 8,
+    paddingBottom: 0,
+  },
+  iconContainer: {
+    width: 64,
+    height: 48,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconContainerActive: {
+    backgroundColor: '#f0f0f0',
+  },
+});

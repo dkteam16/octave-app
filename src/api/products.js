@@ -104,11 +104,17 @@ export async function getProducts(first = 20) {
 const HOME_COLLECTION_HANDLES = [
   'all-clothing-women',
   'all-clothing-men',
-  'all-clothing-boys',
-  'all-clothing-girls',
+  'juniors-boys-shirts',
+  'juniors-t-shirts',
   'all-accessories-new',
   'shop-all-clearance',
 ];
+
+// Override titles for home page display (Shopify collection names don't match)
+const HOME_COLLECTION_TITLES = {
+  'juniors-boys-shirts': 'Boys',
+  'juniors-t-shirts': 'Girls',
+};
 
 export async function getCollections() {
   const query = `
@@ -149,7 +155,7 @@ export async function getCollections() {
       const fallbackImage = node.products.edges[0]?.node.featuredImage || null;
       return {
         id: node.id,
-        title: node.title,
+        title: HOME_COLLECTION_TITLES[node.handle] || node.title,
         handle: node.handle,
         image: node.image || fallbackImage,
       };
@@ -162,6 +168,7 @@ export async function getCollections() {
 export async function getCollectionByHandle(
   handle,
   first = 20,
+  after = null,
   filters = [],
   sortKey = 'COLLECTION_DEFAULT',
   reverse = false
@@ -170,6 +177,7 @@ export async function getCollectionByHandle(
     query GetCollection(
       $handle: String!,
       $first: Int!,
+      $after: String,
       $filters: [ProductFilter!],
       $sortKey: ProductCollectionSortKeys,
       $reverse: Boolean
@@ -181,10 +189,15 @@ export async function getCollectionByHandle(
 
         products(
           first: $first
+          after: $after
           filters: $filters
           sortKey: $sortKey
           reverse: $reverse
         ) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
           filters {
             id
             label
@@ -208,6 +221,7 @@ export async function getCollectionByHandle(
   const data = await shopifyRequest(query, {
     handle,
     first,
+    after,
     filters,
     sortKey,
     reverse,
@@ -218,6 +232,7 @@ export async function getCollectionByHandle(
   return {
     ...data.collection,
     products: data.collection.products.nodes,
+    pageInfo: data.collection.products.pageInfo,
     filters: data.collection.products.filters,
   };
 }
@@ -491,3 +506,86 @@ export async function logoutCustomer(accessToken) {
   `;
   await shopifyRequest(query, { accessToken });
 }
+
+export async function getSubCategoryMetadata(handles) {
+  const query = `
+    query GetCollectionMetadata($handle: String!) {
+      collection(handle: $handle) {
+        title
+        metafields(identifiers: [
+          {namespace: "custom", key: "multi_collection_image"},
+          {namespace: "custom", key: "multi_collection_name"}
+        ]) {
+          key
+          value
+          reference {
+            ... on MediaImage {
+              image {
+                url
+              }
+            }
+            ... on GenericFile {
+              url
+            }
+          }
+        }
+        products(first: 1) {
+          nodes {
+            featuredImage {
+              url
+            }
+          }
+        }
+      }
+    }
+  `;
+  
+  try {
+    const results = await Promise.all(
+      handles.map(async (handle) => {
+        try {
+          const res = await shopifyRequest(query, { handle });
+          const col = res?.collection;
+          if (!col) return { handle, title: null, imageUrl: null };
+
+          const metafields = col.metafields || [];
+          const imageMetafield = metafields.find(m => m && m.key === 'multi_collection_image');
+          const nameMetafield = metafields.find(m => m && m.key === 'multi_collection_name');
+
+          let displayName = null;
+          if (nameMetafield && nameMetafield.value) {
+            try {
+              const parsed = JSON.parse(nameMetafield.value);
+              displayName = Array.isArray(parsed) ? parsed[0] : parsed;
+            } catch (e) {
+              displayName = nameMetafield.value;
+            }
+          }
+
+          const metaImageUrl = imageMetafield?.reference?.image?.url || imageMetafield?.reference?.url || null;
+          const productImageUrl = col.products?.nodes[0]?.featuredImage?.url || null;
+
+          return {
+            handle,
+            title: displayName || col.title,
+            imageUrl: metaImageUrl || productImageUrl || null,
+          };
+        } catch (e) {
+          console.warn(`Error loading metadata for subcategory ${handle}:`, e);
+          return { handle, title: null, imageUrl: null };
+        }
+      })
+    );
+    return results.reduce((acc, curr) => {
+      acc[curr.handle] = {
+        title: curr.title,
+        imageUrl: curr.imageUrl,
+      };
+      return acc;
+    }, {});
+  } catch (err) {
+    console.log('Error fetching subcategory metadata:', err);
+    return {};
+  }
+}
+

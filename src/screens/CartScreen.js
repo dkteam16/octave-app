@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import { useCart } from '../context/CartContext';
@@ -134,7 +134,12 @@ const styles = StyleSheet.create({
   qtyValue: { marginHorizontal: spacing.md, fontSize: 14, color: colors.text },
   removeButton: { marginLeft: spacing.md },
   removeText: { color: colors.danger, fontSize: 13 },
-  footer: { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
+  footer: { 
+    padding: spacing.md, 
+    borderTopWidth: 1, 
+    borderTopColor: colors.border,
+    marginBottom: Platform.OS === 'ios' ? 90 : 80,
+  },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md },
   totalLabel: { fontSize: 16, fontWeight: '500', color: colors.text },
   totalValue: { fontSize: 16, fontWeight: '600', color: colors.text },
